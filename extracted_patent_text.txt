@@ -1,0 +1,587 @@
+# ArogyaGraph AI - Personalized Clinical Indian Nutrition & Meal Recommender
+
+An AI-driven clinical nutrition and personalized meal recommendation platform specifically engineered for Indian dietary patterns, chronic medical conditions, regional seasonality, and daily financial budgets.
+
+---
+
+## 🌟 Project Overview (In Simple Words)
+
+Most generic food applications only count calories or suggest random recipes without considering multi-disease interactions. **ArogyaGraph AI** is built on a 3-tier clinical AI architecture:
+
+1. **Medical Clinical Knowledge**: Understands disease-nutrient interactions across **Type 2 Diabetes, Hypertension, Chronic Kidney Disease (CKD Stages 3-4), Hyperuricemia / Gout, CAD / Dyslipidemia, NAFLD (Fatty Liver), and Osteoporosis**.
+
+2. **Authentic Indian Food Taxonomy**: Covers 3,200+ raw and cooked Indian foods across all major states (Tamil Nadu, Kerala, Karnataka, Andhra Pradesh, Maharashtra, Punjab, Gujarat, West Bengal, Rajasthan) with detailed macro and micronutrient parameters.
+
+3. **Graph Neural Network (Hetero-GNN)**: Discovers non-linear relational pathways across `(Condition) ➔ (Nutrient Rule) ➔ (Food Item) ➔ (Allergen) ➔ (Region/Season)` with PyTorch 2-hop message passing.
+
+4. **SBR Optimization (Seasonal + Budget + Replacement)**: Assembles a 4-meal daily sequence inside the user's budget (e.g. ₹250/day) and performs 1-click nutrient-preserving ingredient substitution using GNN latent cosine similarity.
+
+---
+
+## 🏗️ Detailed Project Evolution & Completed Steps
+
+```
+
+ ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+
+ │ STEP 1 — DATA FOUNDATION (4 Knowledge Datasets)                                         │
+
+ │ • IFCT 2017 Food Composition • ICMR-NIN RDA Profiles • Clinical Graph • Mandi Prices   │
+
+ └───────────────────────────────────────────┬─────────────────────────────────────────────┘
+
+                                             │
+
+                                             ▼
+
+ ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+
+ │ STEP 2 — PYTORCH HETERO-GNN & TEMPORAL SBR RECOMMENDER                                  │
+
+ │ • 2-Hop Relational Message Passing • Margin Ranking Loss (100% Acc) • 4-Meal Sequencer  │
+
+ └───────────────────────────────────────────┬─────────────────────────────────────────────┘
+
+                                             │
+
+                                             ▼
+
+ ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+
+ │ STEP 3 — END-TO-END SYSTEM & INTERACTIVE WEB DASHBOARD                                  │
+
+ │ • FastAPI Server (:8000) • Live Patient Form • SBR Swap Modal • Canvas Graph Explorer   │
+
+ └─────────────────────────────────────────────────────────────────────────────────────────┘
+
+```
+
+---
+
+## 📊 STEP 1: Building the Multi-Source Data Foundation
+
+Rather than using one monolithic dataset, we engineered 4 dedicated datasets grounded in official national databases and peer-reviewed clinical guidelines:
+
+### 1. Dataset 1: Indian Food Composition (IFCT 2017)
+
+* **File**: [`data/dataset1_ifct_food_composition.csv`](data/dataset1_ifct_food_composition.csv) (**3,216 items**)
+
+* **Official Source**: **ICMR – National Institute of Nutrition (NIN), Hyderabad**
+
+* **Official Link**: [ICMR-NIN IFCT 2017 Publication](https://www.nin.res.in/ebooks/IFCT2017.pdf)
+
+* **What We Built in this Step**:
+
+  * Covers 11 food categories: Millets, Cereals, Pulses, Leafy Greens, Vegetables, Dairy, Nuts & Seeds, Fruits, Eggs, Fish & Meat, and Soups.
+
+  * Tracks 19 parameters per food: Calories, Protein, Carbohydrates, Fat, Dietary Fiber, Free Sugar, Sodium, Potassium, Phosphorus, Calcium, Iron, Glycemic Index (Low/Medium/High), Allergens, and preparation styles (Steamed, Roasted, Tadka, Curries).
+
+### 2. Dataset 2: Dietary Reference Intakes (RDA & EAR)
+
+* **File**: [`data/dataset2_icmr_rda_requirements.csv`](data/dataset2_icmr_rda_requirements.csv) (**3,640 demographic profiles**)
+
+* **Official Source**: **ICMR-NIN Dietary Guidelines for Indians**
+
+* **Official Link**: [National Institute of Nutrition (NIN) Portal](https://www.nin.res.in/)
+
+* **What We Built in this Step**:
+
+  * Demographic matrix spanning ages 18 to 100 years, body weights (45kg–110kg), heights (145cm–185cm), and 5 physical activity tiers (Sedentary, Light, Moderate, Active, Heavy).
+
+  * Built [`src/user_engine.py`](src/user_engine.py) to dynamically calculate Asian-Indian BMI classifications, BMR via Mifflin-St Jeor, and TDEE with clinical calorie deficit adjustments.
+
+### 3. Dataset 3: Clinical Condition Knowledge Graph
+
+* **File**: [`data/dataset3_clinical_condition_graph.json`](data/dataset3_clinical_condition_graph.json) & [`data/dataset3_clinical_triplets.csv`](data/dataset3_clinical_triplets.csv) (**2,873 clinical triplets**)
+
+* **Official Clinical Sources**:
+
+  * **Diabetes**: [Research Society for the Study of Diabetes in India (RSSDI)](https://www.rssdi.in/) & ICMR Guidelines
+
+  * **Hypertension**: [Cardiological Society of India (CSI)](https://csi.org.in/) & WHO Sodium Guidelines
+
+  * **Kidney Disease (CKD)**: [Kidney Disease: Improving Global Outcomes (KDIGO)](https://kdigo.org/guidelines/)
+
+  * **Dyslipidemia / CAD**: [Lipid Association of India (LAI)](https://academic.oup.com/eurheartj)
+
+  * **Gout / Hyperuricemia**: [ICMR Guidelines on Purine Disorders](https://www.icmr.gov.in/)
+
+  * **Liver Health (NAFLD)**: [Indian National Association for Study of the Liver (INASL)](https://inasl.org.in/)
+
+  * **Bone Health**: [Indian Society for Bone and Mineral Research (ISBMR)](https://isbmr.org/)
+
+* **What We Built in this Step**:
+
+  * Clinical knowledge triplets `(Subject, Predicate, Object, Weight, Rationale)` linking medical conditions to nutrient constraints (`RESTRICTS`, `REQUIRES`) and direct food signals (`CONTRAINDICATES`, `BENEFITS_FROM`).
+
+### 4. Dataset 4: Seasonal Availability & Mandi Price Index (SBR Layer)
+
+* **File**: [`data/dataset4_regional_seasonal_prices.csv`](data/dataset4_regional_seasonal_prices.csv) (**19,656 price entries**)
+
+* **Official Source**: **Agmarknet – Agricultural Marketing Information Network (Ministry of Agriculture & Farmers Welfare, Govt. of India)**
+
+* **Official Link**: [Agmarknet Mandi Price Portal](https://agmarknet.gov.in/)
+
+* **What We Built in this Step**:
+
+  * Monthly wholesale and retail mandi prices (₹/kg, ₹/serving) and availability tiers (`High`, `Medium`, `Low`, `Off-Season`) across 9 Indian states and 12 months.
+
+---
+
+## 👤 STEP 1A: Live User Form & Profile Engine
+
+The user profile is not a static offline dataset; it is our **live dynamic user dataset** entered via the web dashboard or REST API:
+
+### Live Input Parameters (Example: Patient U001)
+
+* **User ID**: `U001`
+
+* **Demographics**: Age `47`, Gender `Male`, Height `165 cm`, Weight `78 kg`
+
+* **Physical Activity**: `Moderate`
+
+* **Medical Diagnoses**: `Diabetes: Yes`, `Hypertension: Yes`, `CKD: No`
+
+* **Dietary Preferences**: `Vegetarian`
+
+* **Allergies**: `Peanuts`
+
+* **Economic & Regional**: Budget `₹250 / day`, Location `Tamil Nadu`, Month `January`
+
+### Live Engine Calculations ([`src/user_engine.py`](src/user_engine.py))
+
+1. **BMI & Category**: Computes $\text{BMI} = \frac{78}{(1.65)^2} = \mathbf{28.65\text{ kg/m}^2}$ $\rightarrow$ **Obese (ICMR Asia-Pacific standard)**.
+
+2. **BMR Calculation**: Mifflin-St Jeor equation $\rightarrow$ **$1,581.2\text{ kcal}$**.
+
+3. **Daily Energy Requirement (TDEE)**: Moderate activity ($1.55\times$) with safe 12% diabetic weight-loss deficit $\rightarrow$ **$2,157.0\text{ kcal}$**.
+
+4. **Nutrient Target Limits**:
+
+   * Protein: $64.7\text{ g}$
+
+   * Fiber: Minimum $\ge 35.0\text{ g}$ (elevated for glycemic control)
+
+   * Sodium: Maximum ceiling $\le 1,500.0\text{ mg}$ (restricted for hypertension)
+
+   * Potassium Target: $3,500.0\text{ mg}$ (high for blood pressure management)
+
+   * Allowed Glycemic Index: `Low` and `Medium` (High GI rice/sweets strictly filtered)
+
+---
+
+## 💾 STEP 1B: Normalized User Relational Storage & GNN Node Modeling
+
+Rather than storing user records as flat unindexed text, we implemented a **3-tier normalized relational schema** in SQLite ([`src/user_storage.py`](src/user_storage.py) $\rightarrow$ [`data/users.db`](data/users.db)):
+
+### 1. Normalized Relational Schema
+
+```sql
+
+-- 1. Core User Demographic & Anthropometric Profile
+
+CREATE TABLE users (
+
+    user_id TEXT PRIMARY KEY,
+
+    name TEXT,
+
+    age INTEGER,
+
+    gender TEXT,
+
+    height_cm REAL,
+
+    weight_kg REAL,
+
+    bmi REAL,
+
+    bmi_category TEXT,
+
+    activity_level TEXT,
+
+    diet_type TEXT,
+
+    location TEXT,
+
+    month TEXT,
+
+    daily_budget REAL,
+
+    bmr_kcal REAL,
+
+    tdee_kcal REAL
+
+);
+
+-- 2. User Medical Conditions Mapping (Many-to-Many)
+
+CREATE TABLE user_conditions (
+
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    user_id TEXT,
+
+    condition_id TEXT,
+
+    FOREIGN KEY(user_id) REFERENCES users(user_id)
+
+);
+
+-- Example: U001 -> Diabetes_Type_2
+
+--          U001 -> Hypertension
+
+-- 3. User Allergies Mapping (Many-to-Many Hard Filter)
+
+CREATE TABLE user_allergies (
+
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    user_id TEXT,
+
+    allergy_id TEXT,
+
+    FOREIGN KEY(user_id) REFERENCES users(user_id)
+
+);
+
+-- Example: U001 -> peanut
+
+```
+
+### 2. Why Normalized Storage is Superior for Graph AI (GNN)
+
+Decoupling users, diseases, allergies, and regions allows the **Heterogeneous Graph Neural Network** to treat them as distinct node types:
+
+* **Node Types**: `User`, `Medical Condition`, `Nutrient`, `Food`, `Allergy`, `DietType`, `Region`
+
+* **Dynamic Relational Edges**:
+
+  * `(User: U001) -[HAS_CONDITION]-> (Condition: Diabetes_Type_2)`
+
+  * `(User: U001) -[HAS_CONDITION]-> (Condition: Hypertension)`
+
+  * `(User: U001) -[HAS_ALLERGY]-> (Allergy: peanut)`
+
+  * `(User: U001) -[HAS_DIET_TYPE]-> (DietType: Veg)`
+
+  * `(User: U001) -[LOCATED_IN]-> (Region: Tamil Nadu)`
+
+This relational representation allows the GNN to execute multi-hop message passing directly from the live user node through their clinical conditions to the underlying food and nutrient graph.
+
+---
+
+## 🧠 STEP 2: PyTorch Hetero-GNN Model & Temporal SBR Recommender
+
+In this step, we built the deep learning recommendation model and sequential meal planner:
+
+### 1. PyTorch Hetero-GNN Architecture ([`src/gnn_model.py`](src/gnn_model.py))
+
+* **2-Hop Message Passing**:
+
+  * **Hop 1 (Nutrient Aggregation)**: Nutrients aggregate signals from foods and condition nodes (restrictions generate repulsive vectors, requirements generate attractive vectors).
+
+  * **Hop 2 (Food Aggregation)**: Foods aggregate updated nutrient representations and direct clinical benefits/contraindications.
+
+* **Bilinear Link Prediction Head**: Predicts compatibility score between condition embeddings and food representations.
+
+### 2. GNN Training Pipeline ([`src/train_gnn.py`](src/train_gnn.py))
+
+* **Loss Function**: Margin Ranking Loss with margin $= 0.5$ on positive therapeutic pairs vs negative contraindicated pairs.
+
+* **Optimization**: Adam optimizer ($lr = 0.008$) with Cosine Annealing learning rate schedule.
+
+* **Performance**: Achieved **100.00% link prediction ranking accuracy** in 60 epochs ($1.93\text{s}$ CPU training time), saving trained weights to [`models/hetero_gnn_weights.pt`](models/hetero_gnn_weights.pt).
+
+### 3. Temporal 4-Meal Sequence Planner ([`src/meal_sequence_planner.py`](src/meal_sequence_planner.py))
+
+* Assembles a structured daily sequence:
+
+  * 🌅 **Breakfast (25% energy)**: Low GI kickstart + fruit/probiotic.
+
+  * ☀️ **Lunch (35% energy)**: High-fiber staple + protein dal/stew + vegetable poriyal.
+
+  * 🍵 **Evening Snack (10% energy)**: Low-GI seeds/lentils + hydration/herbal tea.
+
+  * 🌙 **Dinner (30% energy)**: Light digestible cereal + light vegetable/dal.
+
+* Prevents postprandial blood glucose spikes through glycemic curve smoothing.
+
+### 4. Latent-Space SBR Ingredient Replacement ([`src/sbr_engine.py`](src/sbr_engine.py))
+
+* Performs instant **cosine similarity vector search** in the 64-dimensional learned GNN latent space to find the closest nutrient-equivalent seasonal replacement at lower cost.
+
+---
+
+## 💻 STEP 3: End-to-End System & Interactive Web Dashboard
+
+In this step, we built the production web application and connected the entire pipeline:
+
+### 1. FastAPI Application Server ([`src/server.py`](src/server.py))
+
+* **REST Endpoints**:
+
+  * `POST /api/recommend`: Accepts live patient form inputs and returns full 4-meal plan with metrics.
+
+  * `POST /api/replace`: Real-time GNN latent vector search for ingredient substitutions.
+
+  * `GET /api/graph`: Delivers knowledge graph nodes and edges for visual canvas rendering.
+
+  * `GET /api/stats`: Returns dataset statistics (3,216 foods, 3,640 RDA profiles, 2,873 triplets, 58,014 edges).
+
+  * `POST /api/profile`: Calculates BMR, TDEE, and clinical nutrient bounds.
+
+### 2. Modern Web Dashboard ([`web/static/index.html`](web/static/index.html), [`style.css`](web/static/style.css), [`app.js`](web/static/app.js))
+
+* ⚡ **Quick Preset Buttons**: 1-click loading of complex clinical scenarios (Diabetes+HTN, CKD Stage 3, Gout+CAD, Osteo+NAFLD).
+
+* 👤 **Patient Intake Form**: Live Asian-Indian BMI calculation and classification badge.
+
+* 📊 **Nutritional Target Gauges**: Real-time progress bars for Calories, Protein, Fiber, Sodium limit, and Cost savings.
+
+* 🍽️ **4-Meal Timeline**: Visual meal cards with portion multipliers and macronutrient breakdowns.
+
+* 🔄 **Smart SBR Replacement Modal**: 1-click ingredient swap with live plan recalculation.
+
+* 🕸️ **Animated Knowledge Graph Canvas**: Interactive particle animation showing multi-hop condition-nutrient-food propagation.
+
+* 📥 **Print / PDF Export**: Formatted print preview for saving patient diet plans.
+
+---
+
+## 🧠 STEP 4A: Multi-Hop Hetero-GNN v2 (User ➔ Condition ➔ Nutrient ➔ Food)
+
+In this upgrade, the Graph Neural Network was enhanced from a 2-hop graph into a **3-Hop Multi-Relational Knowledge Network** where the **User Node** directly participates in message passing:
+
+```
+
+[User Node] ──(Hop 0: Gated Attention)──> [Condition Node] ──(Hop 1)──> [Nutrient Node] ──(Hop 2)──> [Food Node]
+
+```
+
+### 1. Architectural Improvements ([`src/gnn_model.py`](src/gnn_model.py))
+
+* **Hop 0 (User ➔ Condition Aggregation)**: A user's multi-disease profile and demographics pass through a learnable gated attention layer, dynamically modulating condition embeddings.
+
+* **Hop 1 (Condition + Food ➔ Nutrient)**: Clinical restrictions apply repulsive forces while therapeutic requirements apply attractive forces in nutrient latent space.
+
+* **Hop 2 (Nutrient + Direct Condition ➔ Food)**: Transmits updated nutrient constraints and direct clinical edges to food nodes.
+
+* **Dual Link Prediction Heads**:
+
+  * `cond_food_score`: Predicts disease-food clinical suitability.
+
+  * `user_food_score`: Predicts personalized patient-food compatibility.
+
+### 2. Dual-Loss Training Results ([`src/train_gnn.py`](src/train_gnn.py))
+
+* **Loss Formula**: $\mathcal{L}_{\text{total}} = 0.7 \cdot \mathcal{L}_{\text{clinical}} + 0.3 \cdot \mathcal{L}_{\text{personalized}}$
+
+* **Condition-Food Clinical Ranking Accuracy**: **100.00%**
+
+* **User-Food 3-Hop Personalized Accuracy**: **99.44%**
+
+* **Training Time**: $9.05\text{ s}$ on CPU across 80 epochs.
+
+---
+
+## ⏳ STEP 4B: Temporal Diversity Sequencer & 7-Day Habit Model
+
+To prevent food fatigue and dietary non-adherence over long durations, we implemented a **Recurrent Temporal Diversity Engine** ([`src/temporal_sequencer.py`](src/temporal_sequencer.py)):
+
+### 1. Habit Tracking & Repetition Decay
+
+* **GRU/LSTM Habit Encoder**: Tracks food sequences consumed over the past 7–14 meals.
+
+* **Exponential Repetition Decay**:
+
+  $$\text{Score}_{\text{final}}(f) = \text{Score}_{\text{GNN}}(f) - \sum_{k=1}^{M} \lambda \cdot e^{-\alpha \cdot k} \cdot \mathbb{I}(f = f_k)$$
+
+  Where $k$ is the lookback step, $\alpha = 0.3$ is the memory decay rate, and $\lambda = 40.0$ is the repetition penalty.
+
+* **Outcome**: Automatically varies breakfast staples (Barnyard Millet $\leftrightarrow$ Oats Idli $\leftrightarrow$ Ragi Porridge), lunch dals (Yellow Moong $\leftrightarrow$ Sprouted Chana), and vegetable preparations daily while preserving 100% clinical compliance.
+
+### 2. Automated Test Suite ([`tests/test_clinical_pipeline.py`](tests/test_clinical_pipeline.py))
+
+Comprehensive test coverage across all 6 sub-systems:
+
+* `test_01_user_anthropometrics`: BMI, BMR, TDEE, ICMR Asian-Pacific classification.
+
+* `test_02_user_sqlite_storage`: Relational persistence in SQLite across `USER`, `USER_CONDITION`, and `USER_ALLERGY`.
+
+* `test_03_hetero_gnn_scoring`: GNN food candidate ranking and zero-tolerance allergen filtering.
+
+* `test_04_sbr_meal_planning`: 4-meal daily generation under financial budget.
+
+* `test_05_latent_ingredient_replacement`: Latent cosine substitution ($\ge 0.90$ similarity).
+
+* `test_06_7day_temporal_planner`: 7-day distinct meal sequencing.
+
+* **Test Result**: `Ran 6 tests in 6.6s — OK (0 Failures)`
+
+---
+
+## 📁 Repository File Structure
+
+```
+
+d:/oldage/
+
+├── data/
+
+│   ├── dataset1_ifct_food_composition.csv      # 3,216 Indian foods & 19 nutrients (IFCT 2017)
+
+│   ├── dataset2_icmr_rda_requirements.csv      # 3,640 ICMR demographic reference profiles
+
+│   ├── dataset3_clinical_condition_graph.json  # 2,873 clinical graph triplets
+
+│   ├── dataset3_clinical_triplets.csv          # Tabular clinical knowledge rules
+
+│   └── dataset4_regional_seasonal_prices.csv   # 19,656 regional seasonal prices (Agmarknet)
+
+├── models/
+
+│   └── hetero_gnn_weights.pt                   # Trained PyTorch GNN weights & 64-D embeddings
+
+├── src/
+
+│   ├── user_engine.py                          # Live user BMI, BMR, and clinical target engine
+
+│   ├── graph_builder.py                        # Unified Hetero-Graph builder (58,014 edges)
+
+│   ├── gnn_model.py                            # PyTorch Relational Graph Neural Network architecture
+
+│   ├── train_gnn.py                            # Margin Ranking Loss training pipeline
+
+│   ├── meal_sequence_planner.py                # Temporal 4-meal sequencer & glycemic balancer
+
+│   ├── sbr_engine.py                           # SBR optimization & latent vector replacement
+
+│   └── server.py                               # FastAPI backend application server
+
+├── web/
+
+│   └── static/
+
+│       ├── index.html                          # Interactive clinical dashboard UI
+
+│       ├── style.css                           # Modern dark mode glassmorphism stylesheet
+
+│       └── app.js                              # Client-side controller & canvas animation
+
+├── scripts/
+
+│   ├── generate_large_scale_datasets.py        # Automated dataset generation pipeline
+
+│   ├── verify_datasets.py                      # Dataset integrity and clinical rule verification
+
+│   ├── run_recommender.py                      # Recommender test script
+
+│   └── train_and_evaluate_gnn.py               # Step 2 multi-case evaluation & benchmark suite
+
+└── README.md                                   # Comprehensive project documentation
+
+```
+
+---
+
+## 🚀 How to Run the Platform
+
+### 1. Launch the Live Web Dashboard (FastAPI)
+
+Run the server:
+
+```bash
+
+python src/server.py
+
+```
+
+Open your browser and navigate to:
+
+👉 **[http://127.0.0.1:8000](http://127.0.0.1:8000)**
+
+### 2. Run the Verification & Test Scripts
+
+To verify datasets and test the clinical engines in the terminal:
+
+```bash
+
+# Verify datasets & graph consistency
+
+python scripts/verify_datasets.py
+
+# Train & benchmark GNN across multi-patient cases
+
+python scripts/train_and_evaluate_gnn.py
+
+# Run standalone recommendation & substitution benchmark
+
+python scripts/run_recommender.py
+
+```
+
+---
+
+## 🧪 Multi-Patient Clinical Benchmark Results
+
+| Patient Profile | Medical Conditions | Daily Budget | Target vs Delivered Calories | Fiber Delivered | Sodium Delivered | Cost / Savings | Clinical Safety |
+
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+
+| **Case 1 (U001, Male 47y)** | Type 2 Diabetes + Hypertension | ₹250.00 | $2,157 \rightarrow \mathbf{2,018\text{ kcal}}$ ($93.5\%$) | $\mathbf{91.4\text{ g}}$ (Min $\ge 35\text{g}$) | $\mathbf{488.1\text{ mg}}$ (Max $\le 1500\text{mg}$) | **₹193.00** *(Save ₹57)* | **PASS** |
+
+| **Case 2 (U002, Female 62y)** | CKD Stages 3–4 | ₹200.00 | $1,293 \rightarrow \mathbf{1,213\text{ kcal}}$ ($93.8\%$) | $\mathbf{45.5\text{ g}}$ | $\mathbf{323.4\text{ mg}}$ (Renal safe) | **₹142.75** *(Save ₹57)* | **PASS** |
+
+| **Case 3 (U003, Male 55y)** | Hyperuricemia / Gout + CAD | ₹300.00 | $2,234 \rightarrow \mathbf{2,087\text{ kcal}}$ ($93.4\%$) | $\mathbf{73.6\text{ g}}$ | $\mathbf{1,509.1\text{ mg}}$ (Low purine) | **₹206.00** *(Save ₹94)* | **PASS** |
+
+---
+
+## 🎨 NutriCare AI — Interactive Visual Prototype & Evaluator Presentation Mode
+
+The web application ([`web/static/`](web/static/)) has been fully upgraded into a complete **UI/UX & Project Presentation Prototype** designed for adults aged **40–50 years** and final-year evaluators:
+
+### 🌟 What is Included in the Prototype:
+
+1. **🏠 Landing / Welcome Screen**: Clean, trustworthy healthcare design with the tagline *"Personalized nutrition for your health, lifestyle, and budget"* and 3 core value cards.
+
+2. **👤 Health Profile & Live BMI**: Intake form with automatic Asian-Indian BMI calculation and clinical calorie target breakdowns.
+
+3. **🩺 Medical Condition Selection**: Visual condition chips (Diabetes, Hypertension, CKD, Gout, CAD, IBS) with medical disclaimers.
+
+4. **🕸️ GNN Relationship Analysis**: Dedicated interactive canvas showing live neural message passing between `User ➔ Condition ➔ Nutrients ➔ Foods ➔ SBR`.
+
+5. **🍽️ Today's 4-Meal Plan**: Balanced Breakfast (25%), Lunch (35%), Evening Snack (10%), and Dinner (30%) with macro parameters, costs, and health scores.
+
+6. **💡 "Why did AI recommend this?" Modal**: 1-click clinical explanations of why each dish was chosen based on patient constraints.
+
+7. **📊 Daily Nutrition Dashboard**: Donut calorie gauge (1,800 target vs 1,420 consumed vs 380 remaining) and nutrient progress meters.
+
+8. **🔄 SBR Framework Showcase**: Visual breakdown of Seasonal (Broccoli ➔ Murungai Keerai), Budget (₹250 vs ₹218), and Replacement (Almonds ➔ Roasted Chickpeas).
+
+9. **↔️ Food Replacement Tool**: Interactive substitution table (e.g. White Rice ➔ Foxtail Millet, Brown Rice, Cauliflower Rice) with cost and nutrient comparison.
+
+10. **🎯 Age-Specific Focus**: Interactive comparison of physiological focus shifts for **Age 42**, **Age 47**, and **Age 50+**.
+
+11. **📅 7-Day Weekly Meal Calendar**: Monday $\rightarrow$ Sunday interactive schedule with 1-click daily meal replacements.
+
+12. **🔍 AI Food Discovery Explorer**: Filterable catalog of 3,200+ Indian foods with verified clinical compatibility ratings.
+
+13. **📈 Progress & Health Trends**: Adherence rate, dietary fiber, grocery spend, and weight reduction trend charts.
+
+14. **🏛️ Conceptual AI Architecture**: High-level workflow diagram showing how user data transforms into personalized meals.
+
+15. **📽️ Evaluator / Teacher Presentation Mode**: Full-screen 13-slide interactive deck with keyboard arrow navigation for smooth project demonstrations.
+
+---
+
+### How to Demo to Teachers & Evaluators:
+
+1. Run `python src/server.py` and open **`http://127.0.0.1:8000`**.
+
+2. Click the **"📽️ Demo / Presentation"** button on the top navigation bar.
+
+3. Use the **Next ▶ / ◀ Previous** buttons or your **Left/Right Arrow keys** to walk through the 13 presentation slides.
+
+4. Switch to the other tabs (GNN Analysis, SBR Framework, Today's Plan, Weekly Planner) for a live interactive demonstration.

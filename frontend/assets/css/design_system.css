@@ -1,0 +1,80 @@
+/* ==========================================================================
+   ArogyaGraph AI - Modern Healthcare Design System
+   Dark Mode Glassmorphism & High-Contrast Clinical Palette
+   ========================================================================== */
+
+:root {
+  /* Color Palette */
+  --bg-primary: #070D1E;
+  --bg-secondary: #0D1B3E;
+  --bg-tertiary: #132454;
+  --bg-card: rgba(16, 30, 68, 0.7);
+  --bg-card-hover: rgba(22, 42, 94, 0.85);
+  --bg-glass: rgba(13, 27, 62, 0.65);
+
+  /* Borders & Glassmorphism */
+  --border-subtle: rgba(0, 229, 255, 0.15);
+  --border-focus: rgba(0, 229, 255, 0.6);
+  --border-accent: rgba(0, 229, 255, 0.3);
+  --glass-blur: blur(16px);
+
+  /* Primary Brand & Accents */
+  --accent-cyan: #00E5FF;
+  --accent-blue: #00B4D8;
+  --accent-emerald: #00E676;
+  --accent-amber: #FFD166;
+  --accent-rose: #FF5252;
+  --accent-purple: #7C4DFF;
+
+  /* Typography Colors */
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --text-accent: #00E5FF;
+
+  /* Status Colors */
+  --status-success: #00E676;
+  --status-warning: #FFD166;
+  --status-danger: #FF5252;
+  --status-info: #00B4D8;
+
+  /* Shadows & Glows */
+  --glow-cyan: 0 0 24px rgba(0, 229, 255, 0.25);
+  --glow-emerald: 0 0 24px rgba(0, 230, 118, 0.25);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-dropdown: 0 12px 48px rgba(0, 0, 0, 0.6);
+
+  /* Typography */
+  --font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Spacing */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-primary);
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(0, 229, 255, 0.05) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(124, 77, 255, 0.05) 0%, transparent 40%);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}

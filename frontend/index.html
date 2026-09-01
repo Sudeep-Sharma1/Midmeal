@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArogyaGraph AI — Personalized Multi-Disease Nutrition & Meal Planning System</title>
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="/static/assets/css/design_system.css" />
+  <link rel="stylesheet" href="/static/assets/css/components.css" />
+  <link rel="stylesheet" href="/static/assets/css/style.css" />
+  <style>
+    .wizard-steps-indicator {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+    }
+    .step-indicator-item {
+      flex: 1;
+      min-width: 80px;
+      text-align: center;
+      padding: 0.4rem 0.5rem;
+      background: rgba(7, 13, 30, 0.6);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+    .step-indicator-item.active {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+    .step-indicator-item.completed {
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+    }
+    .wizard-step-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+    .wizard-step-panel.active {
+      display: block;
+    }
+    .tag-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      min-height: 38px;
+      background: rgba(7, 13, 30, 0.6);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.4rem;
+      margin-top: 0.4rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Navigation Header -->
+  <header class="app-header">
+    <div class="brand-container">
+      <div class="brand-icon">🌿</div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span class="brand-title">ArogyaGraph AI</span>
+          <span class="brand-badge">Clinical Hetero-GNN</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-btn active" data-tab="profile">👤 User Profile</button>
+      <button class="nav-tab-btn" data-tab="foods">🔍 Food Catalog</button>
+      <button class="nav-tab-btn" data-tab="plan">🍽️ Today's Plan</button>
+      <button class="nav-tab-btn" data-tab="sbr">🔄 SBR Swap</button>
+      <button class="nav-tab-btn" data-tab="graph">🕸️ GNN Graph</button>
+      <button class="nav-tab-btn" data-tab="progress">📈 Progress</button>
+      <button class="nav-tab-btn" data-tab="presentation">📽️ Demo Deck</button>
+    </nav>
+  </header>
+
+  <!-- Main App Layout Container -->
+  <main class="main-container">
+
+    <!-- TAB 1: 10-Step Patient Onboarding & Profile -->
+    <section id="view-profile" class="view-section active">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Personalized Patient Onboarding (10 Steps)</h1>
+          <p class="hero-subtitle">Comprehensive demographic, clinical, dietary, and financial profile engine with zero hardcoded assumptions.</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn-secondary preset-btn" data-preset="diab_htn">⚡ Load Case: Diabetes + HTN (₹250/d)</button>
+        </div>
+      </div>
+
+      <div id="active-profile-summary-container" style="display: none;"></div>
+
+      <div class="grid-2col">
+        <div class="card-glass">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.2rem; color: var(--accent-cyan);">Patient Intake Form</h3>
+            <span id="onboarding-progress-text" class="brand-badge">Step 1 of 10</span>
+          </div>
+
+          <div class="wizard-steps-indicator">
+            <div class="step-indicator-item active" data-step="1">1. Personal</div>
+            <div class="step-indicator-item" data-step="2">2. Lifestyle</div>
+            <div class="step-indicator-item" data-step="3">3. Medical</div>
+            <div class="step-indicator-item" data-step="4">4. Allergies</div>
+            <div class="step-indicator-item" data-step="5">5. Diet</div>
+            <div class="step-indicator-item" data-step="6">6. Preferences</div>
+            <div class="step-indicator-item" data-step="7">7. Location</div>
+            <div class="step-indicator-item" data-step="8">8. Budget</div>
+            <div class="step-indicator-item" data-step="9">9. Schedule</div>
+            <div class="step-indicator-item" data-step="10">10. Goal</div>
+          </div>
+
+          <form id="comprehensive-onboarding-form">
+            <!-- Step 1 -->
+            <div class="wizard-step-panel active" data-step="1">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 1 — Personal Demographics</h4>
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="input-name" class="form-input" placeholder="e.g. Ramesh Kumar" required />
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">Age (Years)</label>
+                  <input type="number" id="input-age" class="form-input" value="47" min="18" max="100" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Gender</label>
+                  <select id="input-gender" class="form-select">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">Height (cm)</label>
+                  <input type="number" id="input-height" class="form-input" value="165" step="0.5" min="100" max="250" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Weight (kg)</label>
+                  <input type="number" id="input-weight" class="form-input" value="78" step="0.5" min="30" max="200" required />
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="wizard-step-panel" data-step="2">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 2 — Lifestyle & Activity</h4>
+              <div class="form-group">
+                <label class="form-label">Physical Activity Tier</label>
+                <select id="input-activity" class="form-select">
+                  <option value="Sedentary">Sedentary (Desk Job, Little/No Exercise, 1.2x)</option>
+                  <option value="Light">Light Activity (1-3 days/week, 1.375x)</option>
+                  <option value="Moderate" selected>Moderate Exercise (3-5 days/week, 1.55x)</option>
+                  <option value="Active">Active Training (6-7 days/week, 1.725x)</option>
+                  <option value="Heavy">Heavy Physical Work / Athlete (1.9x)</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">Exercise Frequency</label>
+                  <input type="text" id="input-exercise-freq" class="form-input" value="4 days/week (Walking/Yoga)" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Daily Steps Target</label>
+                  <input type="number" id="input-steps" class="form-input" value="6500" min="1000" max="30000" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Average Sleep Duration (Hours/Night)</label>
+                <input type="number" id="input-sleep" class="form-input" value="7.5" step="0.5" min="4" max="12" />
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="wizard-step-panel" data-step="3">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 3 — Medical Diagnoses (Multi-Select)</h4>
+              <div class="chip-group" style="margin-bottom: 1.25rem;">
+                <button type="button" class="chip-btn condition-chip selected" data-condition="Diabetes_Type_2">🩺 Type 2 Diabetes</button>
+                <button type="button" class="chip-btn condition-chip selected" data-condition="Hypertension">❤️ Hypertension</button>
+                <button type="button" class="chip-btn condition-chip" data-condition="CKD">🧪 Chronic Kidney Disease (CKD)</button>
+                <button type="button" class="chip-btn condition-chip" data-condition="Hyperuricemia_Gout">🦶 Hyperuricemia / Gout</button>
+                <button type="button" class="chip-btn condition-chip" data-condition="CAD_Dyslipidemia">🫀 CAD / Dyslipidemia</button>
+                <button type="button" class="chip-btn condition-chip" data-condition="NAFLD">🫁 NAFLD (Fatty Liver)</button>
+                <button type="button" class="chip-btn condition-chip" data-condition="Osteoporosis">🦴 Osteoporosis</button>
+                <button type="button" class="chip-btn condition-chip" data-condition="IBS">🌱 Irritable Bowel Syndrome (IBS)</button>
+              </div>
+
+              <div id="conditional-ckd-fields" style="display: none; background: rgba(255, 82, 82, 0.1); border: 1px solid rgba(255, 82, 82, 0.3); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <label class="form-label" style="color: var(--accent-rose);">⚠️ CKD Clinical Stage (KDIGO Classification)</label>
+                <select id="input-ckd-stage" class="form-select">
+                  <option value="Stage 1-2">Stage 1–2 (GFR ≥ 60 mL/min - Mild)</option>
+                  <option value="Stage 3a" selected>Stage 3a (GFR 45–59 mL/min - Moderate protein control)</option>
+                  <option value="Stage 3b">Stage 3b (GFR 30–44 mL/min - Low protein 0.6g/kg)</option>
+                  <option value="Stage 4">Stage 4 (GFR 15–29 mL/min - Strict K/P/Protein caps)</option>
+                  <option value="Stage 5">Stage 5 Non-Dialysis (Severe)</option>
+                </select>
+              </div>
+
+              <div id="conditional-diab-fields" style="display: block; background: rgba(0, 229, 255, 0.08); border: 1px solid var(--border-subtle); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <label class="form-label">Latest HbA1c Level (%)</label>
+                <input type="number" id="input-diab-hba1c" class="form-input" value="7.4" step="0.1" min="4.0" max="15.0" />
+              </div>
+
+              <div id="conditional-htn-fields" style="display: block; background: rgba(255, 209, 102, 0.08); border: 1px solid var(--border-subtle); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <label class="form-label">Average Blood Pressure Reading (mmHg)</label>
+                <input type="text" id="input-htn-bp" class="form-input" value="138/88" placeholder="e.g. 140/90" />
+              </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="wizard-step-panel" data-step="4">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 4 — Known Allergies & Intolerances</h4>
+              <div class="chip-group" style="margin-bottom: 1rem;">
+                <button type="button" class="chip-btn allergy-chip selected" data-allergy="peanut">🥜 Peanuts</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="dairy">🥛 Dairy / Lactose</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="gluten">🌾 Gluten / Wheat</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="soy">🌱 Soy</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="tree_nut">🌰 Tree Nuts</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="mustard">🟡 Mustard</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="sesame">⚪ Sesame</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="egg">🥚 Eggs</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="fish">🐟 Fish</button>
+                <button type="button" class="chip-btn allergy-chip" data-allergy="shellfish">🦐 Shellfish</button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Custom Allergy / Intolerance</label>
+                <input type="text" id="input-custom-allergy" class="form-input" placeholder="e.g. Brinjal, Mushroom" />
+              </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="wizard-step-panel" data-step="5">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 5 — Dietary Pattern</h4>
+              <div class="form-group">
+                <label class="form-label">Select Diet Category</label>
+                <select id="input-diet" class="form-select">
+                  <option value="Vegetarian" selected>Vegetarian</option>
+                  <option value="Vegan">Vegan</option>
+                  <option value="Eggetarian">Eggetarian</option>
+                  <option value="Non-Vegetarian">Non-Vegetarian</option>
+                  <option value="Jain">Jain</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="wizard-step-panel" data-step="6">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 6 — Specific Food Preferences</h4>
+              <div class="form-group">
+                <label class="form-label">Foods You Like (Press Enter to add)</label>
+                <input type="text" id="input-likes-text" class="form-input" placeholder="e.g. Oats Idli, Moong Dal" />
+                <div id="tags-likes-container" class="tag-container"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Foods You Dislike</label>
+                <input type="text" id="input-dislikes-text" class="form-input" placeholder="e.g. Ridge Gourd" />
+                <div id="tags-dislikes-container" class="tag-container"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Foods You Strictly Avoid</label>
+                <input type="text" id="input-avoids-text" class="form-input" placeholder="e.g. Refined Sugar" />
+                <div id="tags-avoids-container" class="tag-container"></div>
+              </div>
+            </div>
+
+            <!-- Step 7 -->
+            <div class="wizard-step-panel" data-step="7">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 7 — Mandi Location & Season</h4>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">State</label>
+                  <select id="input-state" class="form-select">
+                    <option value="Tamil Nadu" selected>Tamil Nadu</option>
+                    <option value="Maharashtra">Maharashtra</option>
+                    <option value="Punjab">Punjab</option>
+                    <option value="Karnataka">Karnataka</option>
+                    <option value="West Bengal">West Bengal</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">City / District</label>
+                  <input type="text" id="input-city" class="form-input" value="Chennai" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Current Calendar Month</label>
+                <select id="input-month" class="form-select">
+                  <option value="January" selected>January</option>
+                  <option value="April">April</option>
+                  <option value="July">July</option>
+                  <option value="October">October</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Step 8 -->
+            <div class="wizard-step-panel" data-step="8">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 8 — Financial Grocery Budget</h4>
+              <div class="form-group">
+                <label class="form-label">Daily Food Budget (₹ / Day)</label>
+                <input type="number" id="input-budget" class="form-input" value="250" min="50" max="1500" required />
+              </div>
+            </div>
+
+            <!-- Step 9 -->
+            <div class="wizard-step-panel" data-step="9">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 9 — Meal Timing & Schedule</h4>
+              <div class="form-group">
+                <label class="form-label">Number of Meals / Day</label>
+                <select id="input-num-meals" class="form-select">
+                  <option value="3">3 Meals</option>
+                  <option value="4" selected>4 Meals (Standard: Breakfast, Lunch, Snack, Dinner)</option>
+                  <option value="5">5 Meals</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">Breakfast Time</label>
+                  <input type="text" id="input-time-breakfast" class="form-input" value="08:30 AM" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Lunch Time</label>
+                  <input type="text" id="input-time-lunch" class="form-input" value="01:30 PM" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 10 -->
+            <div class="wizard-step-panel" data-step="10">
+              <h4 style="color: #FFF; margin-bottom: 1rem;">Step 10 — Primary Health Goal</h4>
+              <div class="form-group">
+                <label class="form-label">Select Primary Goal</label>
+                <select id="input-goal" class="form-select">
+                  <option value="Disease-Focused Nutrition Management" selected>Disease-Focused Nutrition Management</option>
+                  <option value="Weight Loss & Glycemic Deficit">Weight Loss & Glycemic Deficit (-12% calories)</option>
+                  <option value="Weight Maintenance & Heart Health">Weight Maintenance & Heart Health</option>
+                  <option value="Weight Gain & Muscle Recovery">Weight Gain & Muscle Recovery (+15% calories)</option>
+                  <option value="Renal Protection (CKD Care)">Renal Protection (CKD Care)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Navigation Controls -->
+            <div style="display: flex; justify-content: space-between; margin-top: 1.5rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
+              <button type="button" id="wizard-prev-btn" class="btn-secondary" style="display: none;">◀ Back</button>
+              <button type="button" id="wizard-next-btn" class="btn-primary">Next Step ▶</button>
+              <button type="submit" id="wizard-submit-btn" class="btn-primary" style="display: none;">🚀 Complete Onboarding & Generate Plan</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Target Display -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <div class="card-glass">
+            <h3 style="margin-bottom: 1rem; color: var(--accent-cyan);">Live Physiological Indicators</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div style="background: rgba(7, 13, 30, 0.6); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">Asian-Indian BMI</div>
+                <div id="live-bmi-display" style="font-size: 1.4rem; font-weight: 700; color: #FFF; margin-top: 0.3rem;">28.65 (Obese)</div>
+              </div>
+              <div style="background: rgba(7, 13, 30, 0.6); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">BMR (Mifflin-St Jeor)</div>
+                <div id="live-bmr-display" style="font-size: 1.4rem; font-weight: 700; color: #FFF; margin-top: 0.3rem;">1,581 kcal</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-glass">
+            <h3 style="margin-bottom: 1rem; color: var(--accent-cyan);">Active Clinical Bounds</h3>
+            <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
+              <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.4rem;">
+                <span style="color: var(--text-secondary);">Dietary Fiber Minimum</span>
+                <strong style="color: var(--accent-emerald);">≥ 38.0 g/day</strong>
+              </li>
+              <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.4rem;">
+                <span style="color: var(--text-secondary);">Sodium Maximum Ceiling</span>
+                <strong style="color: var(--accent-amber);">≤ 1,500.0 mg/day</strong>
+              </li>
+              <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.4rem;">
+                <span style="color: var(--text-secondary);">Potassium Target</span>
+                <strong style="color: var(--accent-blue);">3,500.0 mg/day</strong>
+              </li>
+              <li style="display: flex; justify-content: space-between; padding-bottom: 0.4rem;">
+                <span style="color: var(--text-secondary);">Glycemic Index Filter</span>
+                <strong style="color: var(--accent-cyan);">Low & Medium Only</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Food Explorer & IFCT 2017 Catalog -->
+    <section id="view-foods" class="view-section">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Indian Food Composition Catalog (IFCT 2017)</h1>
+          <p class="hero-subtitle">Search and inspect 19 macro- and micronutrient parameters across 11 authentic food groups.</p>
+        </div>
+        <span id="food-results-count" class="brand-badge">Loading...</span>
+      </div>
+
+      <!-- Search & Filters Toolbar -->
+      <div class="card-glass" style="margin-bottom: 1.5rem;">
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label class="form-label">🔍 Live Keyword Search</label>
+            <input type="text" id="food-search-input" class="form-input" placeholder="Search by name, Tamil/Hindi name (e.g. Murungai, Bajra, Karela)..." />
+          </div>
+          <div>
+            <label class="form-label">Glycemic Index (GI)</label>
+            <select id="food-gi-filter" class="form-select">
+              <option value="All">All Glycemic Tiers</option>
+              <option value="Low">Low GI (≤ 55 - Diabetes Safe)</option>
+              <option value="Medium">Medium GI (56–69)</option>
+              <option value="High">High GI (≥ 70 - Spike Risk)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label">Filter by Food Category</label>
+          <div id="food-category-chips-container" class="chip-group"></div>
+        </div>
+      </div>
+
+      <!-- Food Grid -->
+      <div id="food-grid-container" class="grid-3col"></div>
+    </section>
+
+    <!-- TAB 3: Today's 4-Meal Plan & Timeline -->
+    <section id="view-plan" class="view-section">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Today's 4-Meal Nutritional Sequence</h1>
+          <p class="hero-subtitle">Structured temporal plan with glycemic smoothing and live meal completion tracking.</p>
+        </div>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+          <div style="text-align: right;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Target Energy</div>
+            <div id="plan-target-calories" style="font-size: 1.2rem; font-weight: 700; color: var(--accent-cyan);">2,018 kcal</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Total Cost</div>
+            <div id="plan-total-cost" style="font-size: 1.2rem; font-weight: 700; color: var(--accent-emerald);">₹193</div>
+          </div>
+          <span id="plan-savings" class="brand-badge" style="background: rgba(0, 230, 118, 0.15); color: var(--accent-emerald);">Save ₹57</span>
+        </div>
+      </div>
+
+      <div class="grid-2col">
+        <div id="meal-timeline-container" class="meal-timeline">
+          <div class="card-glass" style="text-align: center; padding: 3rem;">
+            <p style="color: var(--text-secondary);">Please complete onboarding on the <strong>User Profile</strong> tab to generate your plan.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <div class="card-glass" style="text-align: center;">
+            <h4 style="margin-bottom: 1rem; color: var(--text-secondary);">Calories Consumed Today</h4>
+            <div class="donut-gauge-container">
+              <canvas id="calorieDonutCanvas" width="180" height="180"></canvas>
+              <div class="donut-text">
+                <div id="donut-val-text" class="donut-val">0</div>
+                <div class="donut-lbl">kcal</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-glass">
+            <h4 style="margin-bottom: 1.25rem; color: var(--text-secondary);">Clinical Target Meters</h4>
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+              <div id="gauge-fiber"></div>
+              <div id="gauge-sodium"></div>
+              <div id="gauge-budget"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SBR Replacement Tool -->
+    <section id="view-sbr" class="view-section">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Seasonal–Budget–Replacement (SBR) Engine</h1>
+          <p class="hero-subtitle">High-dimensional cosine vector search in 64-D GNN latent space for nutrient-equivalent substitutes.</p>
+        </div>
+      </div>
+
+      <div class="grid-2col">
+        <div class="card-glass">
+          <h3 style="margin-bottom: 1rem; color: var(--accent-cyan);">Substitute Search</h3>
+          <form id="sbr-demo-form">
+            <div class="form-group">
+              <label class="form-label">Current Ingredient</label>
+              <select id="sbr-source-food" class="form-select">
+                <option value="IFCT_CER_04">Polished White Rice (High GI 73, ₹60/kg)</option>
+                <option value="IFCT_NUT_03">Raw Walnuts (High Cost, ₹950/kg)</option>
+                <option value="IFCT_LEA_03">Spinach (High Purine/Oxalate)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">
+              🔍 Find Closest Latent GNN Match
+            </button>
+          </form>
+        </div>
+
+        <div id="sbr-results-container">
+          <div class="card-glass" style="text-align: center; padding: 3rem;">
+            <p style="color: var(--text-secondary);">Click "Find Closest Latent GNN Match" to query the neural vector space.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Knowledge Graph Visualizer -->
+    <section id="view-graph" class="view-section">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Multi-Hop Hetero-GNN Knowledge Graph</h1>
+          <p class="hero-subtitle">Interactive message passing across User ➔ Condition ➔ Nutrient ➔ Food nodes.</p>
+        </div>
+      </div>
+
+      <div class="canvas-container">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 6: Progress & Trends -->
+    <section id="view-progress" class="view-section">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Patient Progress & Adherence Analytics</h1>
+          <p class="hero-subtitle">Continuous real-time tracking of dietary fiber, sodium compliance, and grocery savings.</p>
+        </div>
+      </div>
+
+      <div class="grid-3col">
+        <div class="card-glass">
+          <div style="font-size: 0.85rem; color: var(--text-secondary);">Adherence Rate</div>
+          <div id="trend-adherence-pct" style="font-size: 2.2rem; font-weight: 800; color: var(--accent-emerald); margin-top: 0.5rem;">0.0%</div>
+        </div>
+        <div class="card-glass">
+          <div style="font-size: 0.85rem; color: var(--text-secondary);">Total Spend Today</div>
+          <div id="trend-total-spent" style="font-size: 2.2rem; font-weight: 800; color: var(--accent-cyan); margin-top: 0.5rem;">₹0</div>
+        </div>
+        <div class="card-glass">
+          <div style="font-size: 0.85rem; color: var(--text-secondary);">Completed Meals</div>
+          <div id="trend-meals-count" style="font-size: 2.2rem; font-weight: 800; color: #FFF; margin-top: 0.5rem;">0 / 4 Meals</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: Evaluator Presentation Deck -->
+    <section id="view-presentation" class="view-section">
+      <div class="hero-header">
+        <div>
+          <h1 class="hero-title">Evaluator & Teacher Presentation Mode</h1>
+          <p class="hero-subtitle">Interactive 13-slide demonstration deck for final-year project evaluations.</p>
+        </div>
+        <div id="slide-counter" class="brand-badge">Slide 1 of 13</div>
+      </div>
+
+      <div class="card-glass" style="min-height: 380px; display: flex; flex-direction: column; justify-content: space-between; padding: 2.5rem;">
+        <div>
+          <h2 id="slide-title" style="color: var(--accent-cyan); font-size: 1.8rem; margin-bottom: 1.25rem;">Slide Title</h2>
+          <p id="slide-content" style="font-size: 1.15rem; color: var(--text-secondary); line-height: 1.7;">Slide Content</p>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 2rem;">
+          <button id="slide-prev-btn" class="btn-secondary">◀ Previous Slide</button>
+          <button id="slide-next-btn" class="btn-primary">Next Slide ▶</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal for Food 19-Nutrient Details -->
+  <div id="food-detail-modal" class="modal-overlay">
+    <div id="food-modal-content" class="modal-box"></div>
+  </div>
+
+  <!-- Main JavaScript App Entry -->
+  <script type="module" src="/static/assets/js/app.js"></script>
+</body>
+</html>
